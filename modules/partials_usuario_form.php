@@ -1,0 +1,5 @@
+<div class="col-12"><label>Usuario</label><input name="usuario" class="form-control" value="<?php echo e($u['usuario']); ?>" required></div>
+<div class="col-md-6"><label>Nombre</label><input name="nombre" class="form-control" value="<?php echo e($u['nombre']); ?>" required></div>
+<div class="col-md-6"><label>Apellido</label><input name="apellido" class="form-control" value="<?php echo e($u['apellido']); ?>"></div>
+<div class="col-12"><label>Email</label><input type="email" name="email" class="form-control" value="<?php echo e($u['email']); ?>" required></div>
+<div class="col-12"><label>Rol</label><select name="rol" class="form-select"><option <?php echo $u['rol']==='Agente'?'selected':''; ?>>Agente</option><option <?php echo $u['rol']==='Liquidador'?'selected':''; ?>>Liquidador</option></select></div>

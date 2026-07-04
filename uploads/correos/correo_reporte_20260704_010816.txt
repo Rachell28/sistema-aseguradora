@@ -1,0 +1,6 @@
+PARA: admin@aseguradora.com
+ASUNTO: Reporte de siniestros
+
+Reporte de siniestros 2026-05-01 al 2026-07-04
+
+#3 | POL-20260703-004 | 2026-05-01 | Aprobado | Reclamado 800.70 | Aprobado 200.00

@@ -1,0 +1,5 @@
+<div class="col-md-6"><label class="form-label">Nombre *</label><input name="nombre" class="form-control" required value="<?php echo e($t['nombre']); ?>"></div>
+<div class="col-md-3"><label class="form-label">Prima *</label><input type="number" step="0.01" min="0" name="prima_mensual_base" class="form-control" required value="<?php echo e($t['prima_mensual_base']); ?>"></div>
+<div class="col-md-3 d-flex align-items-end"><div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="activo" <?php echo $t['activo'] ? 'checked' : ''; ?>><label class="form-check-label">Activo</label></div></div>
+<div class="col-12"><label class="form-label">Descripcion</label><textarea name="descripcion" class="form-control"><?php echo e($t['descripcion']); ?></textarea></div>
+<div class="col-12"><label class="form-label">Coberturas *</label><textarea name="coberturas" class="form-control" required><?php echo e($t['coberturas']); ?></textarea></div>

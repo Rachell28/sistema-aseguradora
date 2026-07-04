@@ -1,0 +1,7 @@
+<?php
+require_once '../includes/header.php';
+$msg=''; $error='';
+if($_SERVER['REQUEST_METHOD']==='POST'){ $actual=$_POST['actual']??''; $nueva=$_POST['nueva']??''; $confirmar=$_POST['confirmar']??''; if(strlen($nueva)<6||$nueva!==$confirmar)$error='La nueva contrasena no es valida.'; else{$stmt=$conexion->prepare('SELECT password FROM usuarios WHERE id=:id');$stmt->execute([':id'=>$_SESSION['usuario_id']]);$u=$stmt->fetch(); if(!$u||!password_verify($actual,$u['password']))$error='La contrasena actual no es correcta.'; else{$stmt=$conexion->prepare('UPDATE usuarios SET password=:p WHERE id=:id');$stmt->execute([':p'=>password_hash($nueva,PASSWORD_DEFAULT),':id'=>$_SESSION['usuario_id']]);$msg='Contrasena actualizada.';}}}
+?>
+<div class="row justify-content-center"><div class="col-md-6"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h4">Cambiar mi contrasena</h2><?php if($msg):?><div class="alert alert-success"><?php echo htmlspecialchars($msg);?></div><?php endif;?><?php if($error):?><div class="alert alert-danger"><?php echo htmlspecialchars($error);?></div><?php endif;?><form method="POST"><div class="mb-3"><label>Actual</label><input type="password" name="actual" class="form-control"></div><div class="mb-3"><label>Nueva</label><input type="password" name="nueva" class="form-control"></div><div class="mb-3"><label>Confirmar</label><input type="password" name="confirmar" class="form-control"></div><button class="btn btn-primary">Actualizar</button></form></div></div></div></div>
+<?php require_once '../includes/footer.php'; ?>
