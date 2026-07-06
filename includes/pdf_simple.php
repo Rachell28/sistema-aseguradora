@@ -4,40 +4,32 @@ class PdfSimple
     private array $lines = [];
     private int $fontSize = 10;
     private ?string $logoPath = null;
-
     public function logo(string $path): void
-    {
-        if (is_file($path)) {
+    {   if (is_file($path)) {
             $this->logoPath = $path;
         }
     }
-
     public function title(string $text): void
     {
         $this->lines[] = ['text' => strtoupper($text), 'size' => 15];
         $this->lines[] = ['text' => str_repeat('-', 74), 'size' => 9];
     }
-
     public function subtitle(string $text): void
     {
         $this->lines[] = ['text' => $text, 'size' => 12];
     }
-
     public function paragraph(string $label, string $value = ''): void
     {
         $this->lines[] = ['text' => $label . ($value !== '' ? ': ' . $value : ''), 'size' => $this->fontSize];
     }
-
     public function line(string $text): void
     {
         $this->lines[] = ['text' => $text, 'size' => $this->fontSize];
     }
-
     public function spacer(): void
     {
         $this->lines[] = ['text' => '', 'size' => $this->fontSize];
     }
-
     public function table(array $headers, array $rows): void
     {
         $this->lines[] = ['text' => implode(' | ', $headers), 'size' => 9];
@@ -46,7 +38,6 @@ class PdfSimple
             $this->lines[] = ['text' => implode(' | ', array_map('strval', $row)), 'size' => 9];
         }
     }
-
     private function escapePdfText(string $text): string
     {
         $map = [
@@ -58,7 +49,6 @@ class PdfSimple
         $text = str_replace(["\\", "(", ")"], ["\\\\", "\\(", "\\)"], $text);
         return preg_replace('/[^\x09\x0A\x0D\x20-\x7E]/', '', $text);
     }
-
     private function buildTextContent(bool $withLogo): string
     {
         $startY = $withLogo ? 650 : 755;
@@ -70,13 +60,12 @@ class PdfSimple
         }
         return $content . "ET\n";
     }
-
     private function buildLogoContent(): string
     {
         if (!$this->logoPath || !is_file($this->logoPath)) {
             return '';
         }
-        return "q\n115 0 0 115 248 662 cm\n/Im1 Do\nQ\n";
+        return "q\n80 0 0 80 40 662 cm\n/Im1 Do\nQ\n";
     }
 
     public function output(string $filename): void

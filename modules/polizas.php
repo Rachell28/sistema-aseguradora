@@ -2,7 +2,7 @@
 require_once '../includes/auth.php';
 require_module_role();
 require_once '../config/conexion.php';
-require_once '../includes/tcpdf.php';
+require_once '../includes/pdf_simple.php';
 require_once '../includes/excel_simple.php';
 require_once __DIR__ . '/_helpers.php';
 
@@ -19,7 +19,7 @@ function numero_poliza(PDO $c): string
     $s->execute([':p' => $p . '%']);
     return $p . str_pad((string) ((int) $s->fetchColumn() + 1), 3, '0', STR_PAD_LEFT);
 }
-
+// para evetar duplicados de polizas activas del mismo tipo para un asegurado
 function existe_poliza_activa(PDO $c, int $aseguradoId, int $tipoId, ?int $ignorarId = null): bool
 {
     $sql = "SELECT COUNT(*) FROM polizas WHERE asegurado_id=:a AND tipo_seguro_id=:t AND estado='activa'";
@@ -43,10 +43,11 @@ if (($_GET['accion'] ?? '') === 'certificado' && isset($_GET['id'])) {
     $stmt = $conexion->prepare('SELECT p.*,a.cedula,a.nombre,a.apellido,a.email,a.telefono,t.nombre tipo_nombre,t.coberturas FROM polizas p JOIN asegurados a ON p.asegurado_id=a.id JOIN tipos_seguro t ON p.tipo_seguro_id=t.id WHERE p.id=:id');
     $stmt->execute([':id'=>$id]);
     $p = $stmt->fetch();
-    if (!$p) { http_response_code(404); exit('Poliza no encontrada'); }
-    $pdf = new TCPDF();
+    if (!$p) { 
+    http_response_code(404); exit('Poliza no encontrada'); }
+    $pdf = new PdfSimple();
     $pdf->logo(dirname(__DIR__) . '/public/img/logo_purple_door.jpeg');
-    $pdf->title('Purple Door Property');
+    $pdf->title('Violeta Company S.A.');
     $pdf->subtitle('Certificado individual de poliza');
     $pdf->spacer();
     $pdf->paragraph('Fecha de emision', date('Y-m-d'));
@@ -140,9 +141,117 @@ $asegurados = $conexion->query('SELECT id,cedula,nombre,apellido FROM asegurados
 $tipos = $conexion->query('SELECT id,nombre,prima_mensual_base FROM tipos_seguro WHERE activo=1 ORDER BY nombre')->fetchAll();
 $polizas = $conexion->query('SELECT p.*,a.nombre asegurado_nombre,a.apellido asegurado_apellido,t.nombre tipo_nombre FROM polizas p JOIN asegurados a ON p.asegurado_id=a.id JOIN tipos_seguro t ON p.tipo_seguro_id=t.id ORDER BY p.id DESC')->fetchAll();
 ?>
-<div class="d-flex justify-content-between mb-4"><div><h2>Polizas</h2><p class="text-muted">La fecha de vencimiento se calcula a 1 aÃƒÂ±o. No se permite duplicar polizas activas del mismo tipo.</p></div><div><a class="btn btn-success me-2" href="polizas.php?accion=exportar_activas">Exportar activas</a><?php if ($puedeCrear): ?><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#crear">Nueva</button><?php endif; ?></div></div>
-<?php if ($msg): ?><div class="alert alert-success">Operacion realizada correctamente.</div><?php endif; ?><?php if ($error): ?><div class="alert alert-danger"><?php echo e($error); ?></div><?php endif; ?>
-<div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-hover mb-0"><thead class="table-dark"><tr><th>Numero</th><th>Asegurado</th><th>Tipo</th><th>Inicio</th><th>Vence</th><th>Suma</th><th>Estado</th><th>Acciones</th></tr></thead><tbody><?php foreach ($polizas as $p): ?><tr><td><?php echo e($p['numero_poliza']); ?></td><td><?php echo e($p['asegurado_nombre'].' '.$p['asegurado_apellido']); ?></td><td><?php echo e($p['tipo_nombre']); ?></td><td><?php echo e($p['fecha_inicio']); ?></td><td><?php echo e($p['fecha_vencimiento']); ?></td><td><?php echo money($p['suma_asegurada']); ?></td><td><?php echo e($p['estado']); ?></td><td><a class="btn btn-sm btn-outline-secondary" href="polizas.php?accion=certificado&id=<?php echo $p['id']; ?>">PDF</a> <?php if ($esAdmin): ?><button class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#editar<?php echo $p['id']; ?>">Editar</button><button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#eliminar<?php echo $p['id']; ?>">Eliminar</button><?php endif; ?></td></tr><?php endforeach; ?></tbody></table></div></div>
-<?php $p=['id'=>'','asegurado_id'=>'','tipo_seguro_id'=>'','fecha_inicio'=>date('Y-m-d'),'fecha_vencimiento'=>date('Y-m-d', strtotime('+1 year')),'suma_asegurada'=>'','prima_mensual'=>'','estado'=>'activa']; ?><div class="modal fade" id="crear"><div class="modal-dialog modal-lg"><div class="modal-content"><form method="POST"><input type="hidden" name="accion" value="crear"><div class="modal-header"><h5>Nueva Poliza</h5></div><div class="modal-body row g-3"><?php include __DIR__.'/partials_poliza_form.php'; ?></div><div class="modal-footer"><button class="btn btn-primary">Guardar</button></div></form></div></div></div>
-<?php foreach ($polizas as $p): ?><div class="modal fade" id="editar<?php echo $p['id']; ?>"><div class="modal-dialog modal-lg"><div class="modal-content"><form method="POST"><input type="hidden" name="accion" value="editar"><input type="hidden" name="id" value="<?php echo $p['id']; ?>"><div class="modal-header"><h5>Editar Poliza</h5></div><div class="modal-body row g-3"><?php include __DIR__.'/partials_poliza_form.php'; ?></div><div class="modal-footer"><button class="btn btn-warning">Actualizar</button></div></form></div></div></div><div class="modal fade" id="eliminar<?php echo $p['id']; ?>"><div class="modal-dialog"><div class="modal-content"><form method="POST"><input type="hidden" name="accion" value="eliminar"><input type="hidden" name="id" value="<?php echo $p['id']; ?>"><div class="modal-body">Eliminar <?php echo e($p['numero_poliza']); ?>?</div><div class="modal-footer"><button class="btn btn-danger">Eliminar</button></div></form></div></div></div><?php endforeach; ?>
+<div class="d-flex justify-content-between mb-4">
+    <div>
+        <h2>Polizas</h2>
+        <p class="text-muted">La fecha de vencimiento se calcula a 1 anio. No se permite duplicar polizas activas del mismo tipo.</p>
+    </div>
+    <div>
+        <a class="btn btn-success me-2" href="polizas.php?accion=exportar_activas">Exportar activas</a>
+        <?php if ($puedeCrear): ?>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#crear">Nueva</button>
+            <?php endif; ?></div>
+        </div>
+<?php if ($msg): ?>
+    <div class="alert alert-success">Operacion realizada correctamente.</div>
+    <?php endif; ?>
+    <?php if ($error): ?>
+        <div class="alert alert-danger">
+            <?php echo e($error); ?>
+        </div>
+        <?php endif; ?>
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Numero</th>
+                    <th>Asegurado</th>
+                    <th>Tipo</th>
+                    <th>Inicio</th>
+                    <th>Vence</th>
+                    <th>Suma</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($polizas as $p): ?>
+                    <tr>
+                        <td><?php echo e($p['numero_poliza']); ?></td>
+                        <td><?php echo e($p['asegurado_nombre'].' '.$p['asegurado_apellido']); ?>
+                    </td>
+                    <td>
+                        <?php echo e($p['tipo_nombre']); ?></td>
+                    <td><?php echo e($p['fecha_inicio']); ?></td>
+                <td><?php echo e($p['fecha_vencimiento']); ?></td>
+            <td><?php echo money($p['suma_asegurada']); ?></td>
+            <td><?php echo e($p['estado']); ?></td>
+            <td>
+                <a class="btn btn-sm btn-outline-secondary" href="polizas.php?accion=certificado&id=<?php echo $p['id']; ?>">PDF</a> 
+                <?php if ($esAdmin): ?>
+                    <button class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#editar<?php echo $p['id']; ?>">Editar</button>
+                    <button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#eliminar<?php echo $p['id']; ?>">Eliminar</button>
+                    <?php endif; ?></td>
+                </tr><?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+<?php $p=['id'=>'','asegurado_id'=>'','tipo_seguro_id'=>'','fecha_inicio'=>date('Y-m-d'),'fecha_vencimiento'=>date('Y-m-d', strtotime('+1 year')),'suma_asegurada'=>'','prima_mensual'=>'','estado'=>'activa']; ?>
+<div class="modal fade" id="crear">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="POST">
+                <input type="hidden" name="accion" value="crear">
+                <div class="modal-header">
+                    <h5>Nueva Poliza</h5>
+                </div>
+                <div class="modal-body row g-3">
+                    <?php include __DIR__.'/partials_poliza_form.php'; ?>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<?php foreach ($polizas as $p): ?>
+    <div class="modal fade" id="editar<?php echo $p['id']; ?>">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <form method="POST">
+                    <input type="hidden" name="accion" value="editar">
+                    <input type="hidden" name="id" value="<?php echo $p['id']; ?>">
+                    <div class="modal-header">
+                        <h5>Editar Poliza</h5>
+                    </div>
+                    <div class="modal-body row g-3">
+                        <?php include __DIR__.'/partials_poliza_form.php'; ?>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-warning">Actualizar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="eliminar<?php echo $p['id']; ?>">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form method="POST">
+                    <input type="hidden" name="accion" value="eliminar">
+                    <input type="hidden" name="id" value="<?php echo $p['id']; ?>">
+                    <div class="modal-body">
+                        Eliminar <?php echo e($p['numero_poliza']); ?>?
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-danger">Eliminar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+<?php endforeach; ?>
 <?php require_once '../includes/footer.php'; ?>
